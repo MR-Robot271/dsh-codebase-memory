@@ -30,13 +30,16 @@ export function createCliBridge({ executable = resolveExecutable(), timeoutMs = 
   return {
     executable,
 
-    // Run `codebase-memory-mcp cli <tool_name> '<json_args>'` and return
+    // Run `codebase-memory-mcp cli --json <tool_name> '<json_args>'` and return
     // parsed JSON on success. Throws with a wrapped error on failure so
     // callers can surface the message in watcher state.
+    // NOTE: codebase-memory-mcp >= 0.11.0 made JSON output an explicit opt-in
+    // (the default response is the lean human-readable form); --json is
+    // required for the raw MCP result envelope this bridge parses.
     async callTool(toolName, args = {}) {
       const jsonArgs = JSON.stringify(args)
       return new Promise((resolve, reject) => {
-        const child = spawn(executable, ['cli', toolName, jsonArgs], {
+        const child = spawn(executable, ['cli', '--json', toolName, jsonArgs], {
           stdio: ['ignore', 'pipe', 'pipe'],
           windowsHide: true,
         })

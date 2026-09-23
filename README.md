@@ -6,8 +6,8 @@ Local DSH bundle that connects [Codebase Memory MCP](https://github.com/DeusData
 
 ## Runtime
 
-- `codebase-memory-mcp@0.10.8`
-- Windows AMD64 release SHA-256: `b43ad982994c4d829670749e08d3b622a74bb20041fc0a7d02bef6113f81c34d`
+- `codebase-memory-mcp@0.11.0`
+- Windows AMD64 release SHA-256: `6eb6beaf261b19e419766e78baf93cbc3cf1c6338cff8fb7c0234859f96d1685`
 - MCP namespace: `mcp__codebase_memory__*`
 - Graph UI: http://127.0.0.1:9749
 
