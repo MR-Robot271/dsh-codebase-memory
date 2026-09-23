@@ -16,9 +16,9 @@
 | Bundle id | 用途 |
 |---|---|
 | `mcp-codebase-memory` | 把上游 MCP 服务器桥接进 DSH，原生暴露全部 `mcp__codebase_memory__*` 工具（search_graph、detect_changes、get_architecture、index_repository 等）。 |
-| `dsh-codebase-memory-watcher` | 同一包内的第二个 bundle：为每个项目启动 chokidar watcher，防抖文件变更后通过全局 `codebase-memory-mcp` CLI 重新执行 `index_repository`。 |
+| `dsh-codebase-memory-watcher` | 同一包内的第二个 bundle：为每个项目启动 chokidar watcher，防抖文件变更后通过 `codebase-memory-mcp` CLI 重新执行 `index_repository`。 |
 
-watcher 不持有 MCP 客户端连接——每次重建都通过 `codebase-memory-mcp cli index_repository '{"repo_path":"..."}'` 子进程完成，上游索引器在小项目上足够快（`dsh-github` 30 秒内），可以接受。
+watcher 不持有 MCP 客户端连接——每次重建都通过 `codebase-memory-mcp cli --json index_repository '{"repo_path":"..."}'` 子进程完成（自运行时 v0.11.0 起 `--json` 为必需），上游索引器在小项目上足够快（`dsh-github` 30 秒内），可以接受。
 
 ## Watcher 路由（webServer 可用时自动注册）
 
@@ -53,24 +53,30 @@ watcher 记录保存在 `~/.dsh/dsh-codebase-memory/watcher.json`，在支持的
 
 ## 安装
 
-从 [Releases](https://github.com/andyfan1094/dsh-codebase-memory/releases) 下载最新的 `dsh-codebase-memory-*.tgz` 并加入 profile：
+从 GitHub 安装（自动写入依赖并加入 `dsh.profile.bundles` 层）：
 
-```powershell
-dsh plugin --profile web add D:\downloads\dsh-codebase-memory-0.2.0.tgz
+```bash
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
+```
+
+固定版本安装（可复现）：
+
+```bash
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.3.0
 ```
 
 本地开发可改用 checkout 链接安装：
 
-```powershell
-dsh plugin --profile web add link:D:/项目/dsh-codebase-memory
+```bash
+dsh plugin --profile web add link:/path/to/dsh-codebase-memory
 ```
 
-安装后重启 DSH Web 宿主。
+安装后重启 DSH Web 宿主。注意：安装 0.11.0 版后，首次 `index_repository` 会对已有索引做一次全量重建（预期行为——ADR 与索引元数据保留）。
 
 ## 卸载
 
-```powershell
+```bash
 dsh plugin --profile web remove dsh-codebase-memory
 ```
 
-全局运行时独立固定版本，可单独卸载：`npm uninstall -g codebase-memory-mcp`。
+已持久化的 watcher 状态保存在 `~/.dsh/dsh-codebase-memory/watcher.json`——卸载不会动它，需要重置时手动删除该文件。MCP 桥接部分通过 `npx -y` 按需拉取运行时；watcher 则解析全局安装的同版本运行时（Linux 下为 npm 全局前缀，Windows 下为 npm 的 `APPDATA`/`LOCALAPPDATA` 路径）——若装过全局版，可用 `npm uninstall -g codebase-memory-mcp` 卸载。

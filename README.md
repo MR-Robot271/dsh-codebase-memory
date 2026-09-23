@@ -18,9 +18,9 @@ The package registers two Cordis bundles in `cordis.patch.yml`:
 | Bundle id | Purpose |
 |---|---|
 | `mcp-codebase-memory` | Bridges the upstream MCP server into DSH so all `mcp__codebase_memory__*` tools (search_graph, detect_changes, get_architecture, index_repository, …) are exposed natively. |
-| `dsh-codebase-memory-watcher` | Same package, second bundle id; spins up a chokidar watcher per project, debounces file edits, and re-runs `index_repository` via the global `codebase-memory-mcp` CLI. |
+| `dsh-codebase-memory-watcher` | Same package, second bundle id; spins up a chokidar watcher per project, debounces file edits, and re-runs `index_repository` via the `codebase-memory-mcp` CLI. |
 
-The watcher never owns the MCP client connection — it shells out to `codebase-memory-mcp cli index_repository '{"repo_path":"..."}'` for each rebuild, which is acceptable because the upstream indexer is fast enough on small projects (< 30 s for `dsh-github`).
+The watcher never owns the MCP client connection — it shells out to `codebase-memory-mcp cli --json index_repository '{"repo_path":"..."}'` for each rebuild (the `--json` flag is required since runtime v0.11.0), which is acceptable because the upstream indexer is fast enough on small projects (< 30 s for `dsh-github`).
 
 ## Watcher routes (auto-registered when `webServer` is available)
 
@@ -55,24 +55,30 @@ Watcher records live in `~/.dsh/dsh-codebase-memory/watcher.json` and are writte
 
 ## Install
 
-Download the newest `dsh-codebase-memory-*.tgz` from [Releases](https://github.com/andyfan1094/dsh-codebase-memory/releases) and add it to the profile:
+Install from GitHub (adds the dependency and joins the `dsh.profile.bundles` layer automatically):
 
-```powershell
-dsh plugin --profile web add D:\downloads\dsh-codebase-memory-0.2.0.tgz
+```bash
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
+```
+
+Pin a release for reproducible installs:
+
+```bash
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.3.0
 ```
 
 For local development, install from a checkout instead:
 
-```powershell
-dsh plugin --profile web add link:D:/项目/dsh-codebase-memory
+```bash
+dsh plugin --profile web add link:/path/to/dsh-codebase-memory
 ```
 
-Restart the DSH Web host after installation.
+Restart the DSH Web host after installation. Note: the first `index_repository` run after installing a 0.11.0-based build rebuilds each existing index once (expected — ADRs and index metadata are preserved).
 
 ## Remove
 
-```powershell
+```bash
 dsh plugin --profile web remove dsh-codebase-memory
 ```
 
-The global runtime remains pinned independently and can be removed with `npm uninstall -g codebase-memory-mcp`.
+Persisted watcher state stays in `~/.dsh/dsh-codebase-memory/watcher.json` — removal does not touch it; delete the file to reset. The MCP bridge pulls the runtime on demand via `npx -y`, while the watcher resolves a global installation of the same runtime (npm's global prefix on Linux, npm's `APPDATA`/`LOCALAPPDATA` paths on Windows) — remove it with `npm uninstall -g codebase-memory-mcp` if you installed one.
