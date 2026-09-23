@@ -1,84 +1,84 @@
-# DSH Codebase Memory
+# DSH Codebase Memory（代码库记忆）
 
-[中文文档](README.zh.md) | English
+[English](README.en.md) | 简体中文
 
-Local DSH bundle that connects [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp) through the official `@deepseek-ai/dsh-mcp-client` bridge, and ships a file-system watcher that keeps the knowledge graph fresh.
+本地 DSH bundle，通过官方 `@deepseek-ai/dsh-mcp-client` 桥接 [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp)，并内置一个文件系统 watcher，让知识图谱随代码变更保持最新。
 
-## Runtime
+## 运行时
 
 - `codebase-memory-mcp@0.11.0`
-- Windows AMD64 release SHA-256: `6eb6beaf261b19e419766e78baf93cbc3cf1c6338cff8fb7c0234859f96d1685`
-- MCP namespace: `mcp__codebase_memory__*`
-- Graph UI: http://127.0.0.1:9749
+- Windows AMD64 发布件 SHA-256：`6eb6beaf261b19e419766e78baf93cbc3cf1c6338cff8fb7c0234859f96d1685`
+- MCP 命名空间：`mcp__codebase_memory__*`
+- 图谱 UI：http://127.0.0.1:9749
 
-## Bundles
+## Bundle 注册
 
-The package registers two Cordis bundles in `cordis.patch.yml`:
+本包在 `cordis.patch.yml` 中注册两个 Cordis bundle：
 
-| Bundle id | Purpose |
+| Bundle id | 用途 |
 |---|---|
-| `mcp-codebase-memory` | Bridges the upstream MCP server into DSH so all `mcp__codebase_memory__*` tools (search_graph, detect_changes, get_architecture, index_repository, …) are exposed natively. |
-| `dsh-codebase-memory-watcher` | Same package, second bundle id; spins up a chokidar watcher per project, debounces file edits, and re-runs `index_repository` via the `codebase-memory-mcp` CLI. |
+| `mcp-codebase-memory` | 把上游 MCP 服务器桥接进 DSH，原生暴露全部 `mcp__codebase_memory__*` 工具（search_graph、detect_changes、get_architecture、index_repository 等）。 |
+| `dsh-codebase-memory-watcher` | 同一包内的第二个 bundle：为每个项目启动 chokidar watcher，防抖文件变更后通过 `codebase-memory-mcp` CLI 重新执行 `index_repository`。 |
 
-The watcher never owns the MCP client connection — it shells out to `codebase-memory-mcp cli --json index_repository '{"repo_path":"..."}'` for each rebuild (the `--json` flag is required since runtime v0.11.0), which is acceptable because the upstream indexer is fast enough on small projects (< 30 s for `dsh-github`).
+watcher 不持有 MCP 客户端连接——每次重建都通过 `codebase-memory-mcp cli --json index_repository '{"repo_path":"..."}'` 子进程完成（自运行时 v0.11.0 起 `--json` 为必需），上游索引器在小项目上足够快（`dsh-github` 30 秒内），可以接受。
 
-## Watcher routes (auto-registered when `webServer` is available)
+## Watcher 路由（webServer 可用时自动注册）
 
-| Method + path | Body / query | Effect |
+| 方法 + 路径 | 请求体 / 查询参数 | 效果 |
 |---|---|---|
-| `GET /api/dsh-codebase-memory/watcher/list` | – | List every persisted watcher with `status`, `lastRun`, `lastDurationMs`, `lastError`, … |
-| `GET /api/dsh-codebase-memory/watcher/status?id=<id>` | – | Same payload for a single watcher. |
-| `POST /api/dsh-codebase-memory/watcher/start` | `{ repoPath, debounceMs?, mode?, ignored?, watchedExtensions? }` | Start a watcher (persists state, returns the new `id`). |
-| `POST /api/dsh-codebase-memory/watcher/stop` | `{ id }` or `?id=` | Stop + mark stopped (state kept). |
-| `POST /api/dsh-codebase-memory/watcher/rebuild` | `{ id }` | Trigger an immediate rebuild regardless of pending edits. |
-| `POST /api/dsh-codebase-memory/watcher/restart` | – | Restart every non-stopped watcher from persisted state. |
-| `POST /api/dsh-codebase-memory/watcher/auto-attach` | – | Call `list_projects` on the MCP server and start a watcher for each project not already covered. |
-| `GET /api/dsh-codebase-memory/watcher/cli-info` | – | Report the resolved `codebase-memory-mcp.exe` path. |
+| `GET /api/dsh-codebase-memory/watcher/list` | – | 列出全部持久化 watcher，含 `status`、`lastRun`、`lastDurationMs`、`lastError` 等 |
+| `GET /api/dsh-codebase-memory/watcher/status?id=<id>` | – | 返回单个 watcher 的相同载荷 |
+| `POST /api/dsh-codebase-memory/watcher/start` | `{ repoPath, debounceMs?, mode?, ignored?, watchedExtensions? }` | 启动 watcher（持久化状态，返回新 `id`） |
+| `POST /api/dsh-codebase-memory/watcher/stop` | `{ id }` 或 `?id=` | 停止并标记 stopped（保留状态） |
+| `POST /api/dsh-codebase-memory/watcher/rebuild` | `{ id }` | 忽略待处理变更，立即触发一次重建 |
+| `POST /api/dsh-codebase-memory/watcher/restart` | – | 按持久化状态重启所有非 stopped watcher |
+| `POST /api/dsh-codebase-memory/watcher/auto-attach` | – | 调 MCP 服务器的 `list_projects`，为尚未覆盖的每个项目启动 watcher |
+| `GET /api/dsh-codebase-memory/watcher/cli-info` | – | 报告解析到的 `codebase-memory-mcp.exe` 路径 |
 
-### Defaults (configurable in `cordis.patch.yml`)
+### 默认值（可在 `cordis.patch.yml` 配置）
 
-- `debounceMs`: `5000` (5 s quiet period before rebuild)
-- `mode`: `moderate` (type-aware LSP call/usage resolution; `fast` skips similarity, `full` enables similarity + every file)
-- `autoAttach`: `true` (start a watcher for every project the MCP server already knows at boot)
-- `usePolling`: `false` (native file notifications by default; enable polling only for filesystems that miss events because it increases CPU and disk activity)
-- `ignored`: `**/node_modules/**`, `**/.git/**`, `**/dist/**`, `**/build/**`, `**/.next/**`, `**/.turbo/**`, `**/.codebase-memory/**`, `**/.pnpm-store/**`, `**/target/**`, `**/__pycache__/**`, `**/.venv/**`
-- `watchedExtensions`: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.py`, `.go`, `.rs`, `.java`, `.cs`, `.rb`, `.php`, `.vue`, `.svelte`
+- `debounceMs`：`5000`（5 秒静默期后重建）
+- `mode`：`moderate`（类型感知 LSP 调用/使用解析；`fast` 跳过相似度，`full` 启用相似度并索引全部文件）
+- `autoAttach`：`true`（启动时为 MCP 服务器已知的每个项目自动开 watcher）
+- `usePolling`：`false`（默认原生文件通知；仅当文件系统丢事件时再开轮询，因为它会增加 CPU 与磁盘开销）
+- `ignored`：`**/node_modules/**`、`**/.git/**`、`**/dist/**`、`**/build/**`、`**/.next/**`、`**/.turbo/**`、`**/.codebase-memory/**`、`**/.pnpm-store/**`、`**/target/**`、`**/__pycache__/**`、`**/.venv/**`
+- `watchedExtensions`：`.ts`、`.tsx`、`.js`、`.jsx`、`.mjs`、`.cjs`、`.py`、`.go`、`.rs`、`.java`、`.cs`、`.rb`、`.php`、`.vue`、`.svelte`
 
-### State persistence
+### 状态持久化
 
-Watcher records live in `~/.dsh/dsh-codebase-memory/watcher.json` and are written with owner-only permissions where the platform supports them. Plugin disposal closes live handles without changing the persisted intent; the next DSH Web start re-creates every watcher that the user did not explicitly stop.
+watcher 记录保存在 `~/.dsh/dsh-codebase-memory/watcher.json`，在支持的平台上以仅所有者可读的权限写入。插件卸载时只关闭运行中的句柄、不改持久化意图；下次 DSH Web 启动会重建所有未被用户显式停止的 watcher。
 
-## Screenshots
+## 截图
 
-![dsh-codebase-memory screenshot](docs/screenshots/codebase-memory-cli.png)
+![dsh-codebase-memory 截图](docs/screenshots/codebase-memory-cli.png)
 
 
-## Install
+## 安装
 
-Install from GitHub (adds the dependency and joins the `dsh.profile.bundles` layer automatically):
+从 GitHub 安装（自动写入依赖并加入 `dsh.profile.bundles` 层）：
 
 ```bash
 dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
 ```
 
-Pin a release for reproducible installs:
+固定版本安装（可复现）：
 
 ```bash
 dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.3.0
 ```
 
-For local development, install from a checkout instead:
+本地开发可改用 checkout 链接安装：
 
 ```bash
 dsh plugin --profile web add link:/path/to/dsh-codebase-memory
 ```
 
-Restart the DSH Web host after installation. Note: the first `index_repository` run after installing a 0.11.0-based build rebuilds each existing index once (expected — ADRs and index metadata are preserved).
+安装后重启 DSH Web 宿主。注意：安装 0.11.0 版后，首次 `index_repository` 会对已有索引做一次全量重建（预期行为——ADR 与索引元数据保留）。
 
-## Remove
+## 卸载
 
 ```bash
 dsh plugin --profile web remove dsh-codebase-memory
 ```
 
-Persisted watcher state stays in `~/.dsh/dsh-codebase-memory/watcher.json` — removal does not touch it; delete the file to reset. The MCP bridge pulls the runtime on demand via `npx -y`, while the watcher resolves a global installation of the same runtime (npm's global prefix on Linux, npm's `APPDATA`/`LOCALAPPDATA` paths on Windows) — remove it with `npm uninstall -g codebase-memory-mcp` if you installed one.
+已持久化的 watcher 状态保存在 `~/.dsh/dsh-codebase-memory/watcher.json`——卸载不会动它，需要重置时手动删除该文件。MCP 桥接部分通过 `npx -y` 按需拉取运行时；watcher 则解析全局安装的同版本运行时（Linux 下为 npm 全局前缀，Windows 下为 npm 的 `APPDATA`/`LOCALAPPDATA` 路径）——若装过全局版，可用 `npm uninstall -g codebase-memory-mcp` 卸载。

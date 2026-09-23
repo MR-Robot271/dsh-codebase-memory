@@ -42,6 +42,7 @@
     "src",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "package.json"
   ],
   "repository": {
