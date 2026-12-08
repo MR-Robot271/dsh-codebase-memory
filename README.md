@@ -64,7 +64,7 @@ dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
 固定版本安装（可复现）：
 
 ```bash
-dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.2
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.3
 ```
 
 本地开发可改用 checkout 链接安装：

@@ -19,8 +19,11 @@
           process.platform === "win32"
             ? ["/d", "/s", "/c", "npx -y codebase-memory-mcp@0.12.1"]
             : ["-y", "codebase-memory-mcp@0.12.1"]
+# Keep the server's working directory neutral without inventing one: a cwd that
+# does not exist makes spawn fail with ENOENT before the server ever starts, so
+# point at the system temp directory, which always exists.
         cwd: !!js >-
-          (process.env.TEMP || process.env.TMPDIR || "/tmp") + "/dsh-codebase-memory-session"
+          (process.env.TEMP || process.env.TMPDIR || "/tmp")
         toolCallTimeoutMs: 600000
 # Keep the Host booting even when npx/npm is missing; the watcher still works and the
 # startup error is logged instead of killing plugin load.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 - 2026-12-08
+
+### Fixed
+
+- The MCP row pointed `cwd` at `%TEMP%/dsh-codebase-memory-session`, a directory nothing ever created. Node's `spawn` rejects a missing working directory with `ENOENT` before the process starts, so `codebase_memory` could never connect on a machine that had not happened to create that path. The server now runs in the system temp directory itself (`TEMP`, else `TMPDIR`, else `/tmp`), which always exists.
+
 ## 0.4.2 - 2026-12-08
 
 ### Fixed

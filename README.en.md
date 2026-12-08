@@ -64,7 +64,7 @@ dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
 Pin a release for reproducible installs:
 
 ```bash
-dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.2
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.3
 ```
 
 For local development, install from a checkout instead:
