@@ -6,15 +6,18 @@
       config:
         serverName: codebase_memory
         transport: stdio
-# Cross-platform resolution (review fix): Windows cannot spawn "npx" directly without
-# a shell, so invoke npm's npx-cli.js with the Node executable itself; on other
-# platforms resolve npx from PATH. npx -y fetches codebase-memory-mcp on first use,
-# so no pre-installed global CLI is required anywhere.
+# Cross-platform resolution: npm's Windows npx is a .cmd shim that CreateProcess
+# cannot start directly, and the Host is Electron (process.execPath is the app
+# executable, not node.exe), so Windows goes through cmd.exe; other platforms
+# resolve npx from PATH. npx -y fetches codebase-memory-mcp on first use, so no
+# pre-installed global CLI is required anywhere.
         command: !!js >-
-          process.platform === "win32" ? process.execPath : "npx"
+          process.platform === "win32"
+            ? (process.env.ComSpec || "C:\\Windows\\System32\\cmd.exe")
+            : "npx"
         args: !!js >-
           process.platform === "win32"
-            ? [process.execPath.replace(/\\node\.exe$/, "") + "\\node_modules\\npm\\bin\\npx-cli.js", "-y", "codebase-memory-mcp@0.12.1"]
+            ? ["/d", "/s", "/c", "npx -y codebase-memory-mcp@0.12.1"]
             : ["-y", "codebase-memory-mcp@0.12.1"]
         cwd: !!js >-
           (process.env.TEMP || process.env.TMPDIR || "/tmp") + "/dsh-codebase-memory-session"

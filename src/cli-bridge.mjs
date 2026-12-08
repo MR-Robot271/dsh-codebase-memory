@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { existsSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -12,7 +12,7 @@ function resolveExecutable() {
   if (process.platform === 'win32') {
     const candidates = [
       join(process.env.APPDATA || join(homedir(), 'AppData', 'Roaming'), 'npm', 'node_modules', 'codebase-memory-mcp', 'bin', 'codebase-memory-mcp.exe'),
-      join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'npm-cache', '_npx', 'node_modules', 'codebase-memory-mcp', 'bin', 'codebase-memory-mcp.exe'),
+      ...npxCacheCandidates(),
       'C:/Program Files/nodejs/node_modules/codebase-memory-mcp/bin/codebase-memory-mcp.exe',
     ]
     for (const candidate of candidates) if (existsSync(candidate)) return candidate
@@ -24,6 +24,21 @@ function resolveExecutable() {
   ]
   for (const candidate of candidates) if (existsSync(candidate)) return candidate
   return candidates[0]
+}
+
+// `npx -y codebase-memory-mcp` stores the runtime under
+// %LOCALAPPDATA%\npm-cache\_npx\<hash>\node_modules\... — one hash directory per
+// resolved spec, so look inside every entry. Ordering is filesystem dependent;
+// any match is a working runtime.
+function npxCacheCandidates() {
+  const root = join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'npm-cache', '_npx')
+  try {
+    return readdirSync(root)
+      .map((entry) => join(root, entry, 'node_modules', 'codebase-memory-mcp', 'bin', 'codebase-memory-mcp.exe'))
+      .filter((candidate) => existsSync(candidate))
+  } catch {
+    return []
+  }
 }
 
 // `cli --json` prints the raw MCP CallToolResult envelope:

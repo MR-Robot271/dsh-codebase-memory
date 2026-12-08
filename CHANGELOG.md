@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 - 2026-12-08
+
+### Fixed
+
+- The Windows MCP bridge never connected under the Electron Host. The bundle spawned `process.execPath` with npm's `npx-cli.js` as an argument, but in the desktop app `process.execPath` is `DeepSeek Harness.exe`, not `node.exe`, so the assembled path did not exist and the server stayed `disconnected`. Windows now runs `npx -y codebase-memory-mcp@0.12.1` through `%ComSpec%` (`cmd.exe /d /s /c …`), which also covers npm installs that ship `npx.cmd` rather than an executable shim.
+- The watcher's executable resolver now looks inside every `%LOCALAPPDATA%\npm-cache\_npx\<hash>\node_modules\codebase-memory-mcp\bin` directory. The old candidate omitted the per-spec hash directory, so an npx-provided runtime was never found without a global install.
+
 ## 0.4.1 - 2026-12-08
 
 ### Fixed
