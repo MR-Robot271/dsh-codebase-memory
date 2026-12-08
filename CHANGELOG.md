@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 - 2026-12-08
+
+### Fixed
+
+- Widen the `@deepseek-ai/dsh-mcp-client` peer range to `^0.1.0-rc.7 || ^0.2.2-rc.5`. The `^0.1.0-rc.7`-only declaration made DSH 0.2.2-rc.5 refuse the install (`incompatible-version`) even though every configuration field this bundle passes — `serverName`, `transport`, `command`/`args`/`cwd`, `toolCallTimeoutMs`, `failOnStartupError`, `reconnect.{enabled,initialDelayMs,maxDelayMs,maxAttempts}` — is still accepted by the 0.2.2-rc.5 client.
+- Install pin in both READMEs moves to `#0.4.1`.
+
 ## 0.4.0 - 2026-12-08
 
 ### Changed
