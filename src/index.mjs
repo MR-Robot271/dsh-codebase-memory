@@ -49,6 +49,15 @@ export function apply(ctx, config = {}) {
     usePolling: config.usePolling === true,
   }
   const log = makeLogger(ctx)
+
+  // Runtime >= 0.12.0 keeps its state in a long-lived daemon. The thin MCP
+  // frontend cannot reliably start it on its own (it gives up after 30 s and
+  // the bridge row stays disconnected), so warm it from the plugin: `daemon
+  // start` joins an existing daemon, which makes this safe on every load.
+  if (config.startDaemon !== false) {
+    const started = cli.startDaemon()
+    log.info(`[dsh-codebase-memory] daemon warm-up ${started ? 'requested' : 'failed'} (${cli.executable})`)
+  }
   const svc = createWatcherService({ state, cli, defaults, log })
 
   const disposers = []

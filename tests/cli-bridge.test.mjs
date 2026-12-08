@@ -25,6 +25,7 @@ function makeFakeSpawn({ stdout = '', stderr = '', code = 0 }) {
     child.stdout = new EventEmitter()
     child.stderr = new EventEmitter()
     child.kill = () => {}
+    child.unref = () => { child.unreferenced = true }
     setImmediate(() => {
       if (stdout !== '') child.stdout.emit('data', Buffer.from(stdout, 'utf8'))
       if (stderr !== '') child.stderr.emit('data', Buffer.from(stderr, 'utf8'))
@@ -97,6 +98,18 @@ test('a stderr failure surfaces in the wrapped error', async () => {
   const { spawnImpl } = makeFakeSpawn({ stderr: 'runtime unavailable', code: 2 })
   const cli = createCliBridge({ executable: 'cbm', spawnImpl, timeoutMs: 10_000 })
   await assert.rejects(() => cli.indexRepository('/tmp/repo'), /runtime unavailable/)
+})
+
+test('startDaemon launches a detached `daemon start` and does not wait for it', () => {
+  const { spawnImpl, calls } = makeFakeSpawn({})
+  const cli = createCliBridge({ executable: 'cbm', spawnImpl, timeoutMs: 10_000 })
+
+  assert.equal(cli.startDaemon(), true)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].file, 'cbm')
+  assert.deepEqual(calls[0].args, ['daemon', 'start'])
+  assert.equal(calls[0].options.detached, true)
+  assert.equal(calls[0].options.stdio, 'ignore')
 })
 
 test('unwrapToolResult leaves a flat payload and unparseable text alone', () => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 - 2026-12-08
+
+### Added
+
+- The watcher bundle warms the upstream daemon at load: `<runtime> daemon start`, detached and fire-and-forget, `startDaemon: false` to disable. Runtime 0.12.x keeps its state in a long-lived daemon, and the thin MCP frontend's own auto-start does not work here — it gives up after `CBM daemon could not start within 30000 ms` and the bridge row stays `disconnected`, while a daemon started out of band lets the same frontend complete the handshake immediately. Starting the daemon alongside the plugin lets the MCP client's reconnect budget land on a live daemon.
+
 ## 0.4.3 - 2026-12-08
 
 ### Fixed

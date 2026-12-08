@@ -41,6 +41,7 @@
       config:
         enabled: true
         autoAttach: true
+        startDaemon: true
         defaultDebounceMs: 5000
         defaultMode: moderate
         usePolling: false

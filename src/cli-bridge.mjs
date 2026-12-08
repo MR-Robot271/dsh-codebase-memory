@@ -179,5 +179,25 @@ export function createCliBridge({ executable = resolveExecutable(), timeoutMs = 
         return { error: err.message }
       }
     },
+
+    // codebase-memory-mcp >= 0.12.0 keeps its state in a long-lived daemon, and
+    // the thin MCP frontend cannot always start that daemon itself (the spawn
+    // gives up after 30 s and the MCP server reports "disconnected"). Start it
+    // once from the plugin instead: `daemon start` joins an existing daemon, so
+    // firing it on every plugin load is harmless.
+    startDaemon() {
+      try {
+        const child = spawnImpl(executable, ['daemon', 'start'], {
+          stdio: 'ignore',
+          detached: true,
+          windowsHide: true,
+        })
+        child.on?.('error', () => { /* surfaced by cli-info / lastError instead */ })
+        child.unref?.()
+        return true
+      } catch {
+        return false
+      }
+    },
   }
 }

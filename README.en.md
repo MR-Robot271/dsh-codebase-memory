@@ -9,6 +9,7 @@ Local DSH bundle that connects [Codebase Memory MCP](https://github.com/DeusData
 - `codebase-memory-mcp@0.12.1`
 - Windows AMD64 release (`codebase-memory-mcp-windows-amd64.zip`) SHA-256: `4e4e0f16b45233af5c757a1fcbe3c3b16e9056375b1fbe2ce020b6de75dedcc0`
 - MCP namespace: `mcp__codebase_memory__*`
+- Long-lived daemon: the plugin runs `<runtime> daemon start` once at load (detached; joins a daemon that is already up, disable with `startDaemon: false`). Runtime 0.12.x keeps its state there
 - Graph UI: http://127.0.0.1:9749 (CBM Lens Beta since runtime v0.12.0, started with `--ui=true`)
 
 ## Bundles
@@ -64,7 +65,7 @@ dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
 Pin a release for reproducible installs:
 
 ```bash
-dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.3
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.4
 ```
 
 For local development, install from a checkout instead:

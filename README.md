@@ -9,6 +9,7 @@
 - `codebase-memory-mcp@0.12.1`
 - Windows AMD64 发布件（`codebase-memory-mcp-windows-amd64.zip`）SHA-256：`4e4e0f16b45233af5c757a1fcbe3c3b16e9056375b1fbe2ce020b6de75dedcc0`
 - MCP 命名空间：`mcp__codebase_memory__*`
+- 常驻 daemon：插件加载时会执行一次 `<运行时> daemon start`（detached，已在运行则直接加入；`startDaemon: false` 可关闭）。0.12.x 的状态都在这个 daemon 里
 - 图谱 UI：http://127.0.0.1:9749（自运行时 v0.12.0 起为 CBM Lens Beta，由 `--ui=true` 启动）
 
 ## Bundle 注册
@@ -64,7 +65,7 @@ dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
 固定版本安装（可复现）：
 
 ```bash
-dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.3
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.4
 ```
 
 本地开发可改用 checkout 链接安装：
