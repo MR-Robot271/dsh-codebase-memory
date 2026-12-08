@@ -42,11 +42,13 @@ function npxCacheCandidates() {
 }
 
 // `cli --json` prints the raw MCP CallToolResult envelope:
-//   {"content":[{"type":"text","text":"{\"projects\":[...]}"}],"isError":false}
-// Unwrap it into the tool payload so callers read fields directly. A flat
-// payload (older runtimes, test doubles) passes through untouched.
+//   {"content":[{"type":"text","text":"{...}"}],"structuredContent":{...},"isError":false}
+// Prefer structuredContent (a real object); otherwise parse the text payload.
+// A flat payload (older runtimes, test doubles) passes through untouched.
 export function unwrapToolResult(envelope) {
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) return envelope
+  const structured = envelope.structuredContent
+  if (structured && typeof structured === 'object' && !Array.isArray(structured)) return structured
   if (!Array.isArray(envelope.content)) return envelope
   const text = envelopeText(envelope)
   if (text === '') return envelope
@@ -163,7 +165,9 @@ export function createCliBridge({ executable = resolveExecutable(), timeoutMs = 
     },
 
     async listProjects() {
-      const payload = await this.callTool('list_projects', {})
+      // 0.12.x renders a human-readable table unless the tool itself is asked
+      // for JSON; `format` is a tool argument, not a CLI flag.
+      const payload = await this.callTool('list_projects', { format: 'json' })
       if (Array.isArray(payload)) return payload
       return payload && Array.isArray(payload.projects) ? payload.projects : []
     },
@@ -174,7 +178,7 @@ export function createCliBridge({ executable = resolveExecutable(), timeoutMs = 
 
     async indexStatus(projectName) {
       try {
-        return await this.callTool('index_status', { project: projectName })
+        return await this.callTool('index_status', { project: projectName, format: 'json' })
       } catch (err) {
         return { error: err.message }
       }

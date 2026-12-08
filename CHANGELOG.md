@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.5 - 2026-12-08
+
+### Fixed
+
+- `list_projects` and `index_status` now ask the tool itself for `format: "json"`. On 0.12.1 `cli --json` wraps the human-rendered table in the MCP envelope, so the watcher's auto-attach parsed no projects and never attached anything; the CLI-level `--format json` flag documented on the upstream main branch does not exist in 0.12.1 (it is read as a tool name and fails with `unknown tool: --format`). Verified against the real binary: `list_projects {"format":"json"}` returns `structuredContent.projects`.
+- `unwrapToolResult` prefers `structuredContent`, then parses `content[].text`, then returns the envelope as-is.
+
 ## 0.4.4 - 2026-12-08
 
 ### Added

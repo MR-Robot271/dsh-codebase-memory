@@ -54,7 +54,8 @@ test('callTool passes --json and the tool name, with arguments in an --args-file
   assert.equal(calls[0].file, 'cbm')
   assert.deepEqual(calls[0].args.slice(0, 3), ['cli', '--json', 'list_projects'])
   assert.equal(calls[0].args[3], '--args-file')
-  assert.equal(calls[0].argsFileContent, '{}')
+  // 0.12.x only emits JSON when the tool itself is asked for it.
+  assert.deepEqual(JSON.parse(calls[0].argsFileContent), { format: 'json' })
   // The temporary argument file must not outlive the call.
   assert.equal(existsSync(calls[0].argsPath), false)
 })
@@ -64,6 +65,19 @@ test('listProjects unwraps the raw MCP envelope', async () => {
   const { spawnImpl } = makeFakeSpawn({ stdout: envelope(payload) })
   const cli = createCliBridge({ executable: 'cbm', spawnImpl, timeoutMs: 10_000 })
   assert.deepEqual(await cli.listProjects(), payload.projects)
+})
+
+test('listProjects prefers structuredContent over the rendered text', async () => {
+  // What `cli --json list_projects` actually prints: a human table in
+  // content[].text plus the machine-readable object in structuredContent.
+  const stdout = JSON.stringify({
+    content: [{ type: 'text', text: 'projects: 1  (cols: name root_path branch)\n  alpha /a main\n' }],
+    structuredContent: { projects: [{ name: 'alpha', root_path: '/a', branch: 'main' }] },
+    isError: false,
+  })
+  const { spawnImpl } = makeFakeSpawn({ stdout })
+  const cli = createCliBridge({ executable: 'cbm', spawnImpl, timeoutMs: 10_000 })
+  assert.deepEqual(await cli.listProjects(), [{ name: 'alpha', root_path: '/a', branch: 'main' }])
 })
 
 test('listProjects also accepts a flat payload (older runtimes, test doubles)', async () => {
