@@ -6,10 +6,10 @@ Local DSH bundle that connects [Codebase Memory MCP](https://github.com/DeusData
 
 ## Runtime
 
-- `codebase-memory-mcp@0.11.0`
-- Windows AMD64 release SHA-256: `6eb6beaf261b19e419766e78baf93cbc3cf1c6338cff8fb7c0234859f96d1685`
+- `codebase-memory-mcp@0.12.1`
+- Windows AMD64 release (`codebase-memory-mcp-windows-amd64.zip`) SHA-256: `4e4e0f16b45233af5c757a1fcbe3c3b16e9056375b1fbe2ce020b6de75dedcc0`
 - MCP namespace: `mcp__codebase_memory__*`
-- Graph UI: http://127.0.0.1:9749
+- Graph UI: http://127.0.0.1:9749 (CBM Lens Beta since runtime v0.12.0, started with `--ui=true`)
 
 ## Bundles
 
@@ -20,7 +20,7 @@ The package registers two Cordis bundles in `cordis.patch.yml`:
 | `mcp-codebase-memory` | Bridges the upstream MCP server into DSH so all `mcp__codebase_memory__*` tools (search_graph, detect_changes, get_architecture, index_repository, …) are exposed natively. |
 | `dsh-codebase-memory-watcher` | Same package, second bundle id; spins up a chokidar watcher per project, debounces file edits, and re-runs `index_repository` via the `codebase-memory-mcp` CLI. |
 
-The watcher never owns the MCP client connection — it shells out to `codebase-memory-mcp cli --json index_repository '{"repo_path":"..."}'` for each rebuild (the `--json` flag is required since runtime v0.11.0), which is acceptable because the upstream indexer is fast enough on small projects (< 30 s for `dsh-github`).
+The watcher never owns the MCP client connection — it shells out to `codebase-memory-mcp cli --json index_repository --args-file <path>` for each rebuild (`--json` is required since runtime v0.11.0; since v0.12.0 the tool arguments travel in an `--args-file` because the inline JSON positional argument is deprecated upstream), which is acceptable because the upstream indexer is fast enough on small projects (< 30 s for `dsh-github`).
 
 ## Watcher routes (auto-registered when `webServer` is available)
 
@@ -64,7 +64,7 @@ dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
 Pin a release for reproducible installs:
 
 ```bash
-dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.3.0
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.0
 ```
 
 For local development, install from a checkout instead:
@@ -73,7 +73,7 @@ For local development, install from a checkout instead:
 dsh plugin --profile web add link:/path/to/dsh-codebase-memory
 ```
 
-Restart the DSH Web host after installation. Note: the first `index_repository` run after installing a 0.11.0-based build rebuilds each existing index once (expected — ADRs and index metadata are preserved).
+Restart the DSH Web host after installation. Note: 0.12.x moves the index format from 1 to 2 (documentation layer and infrastructure graph, some qualified names changed), so the first `index_repository` run after installing a 0.12.1-based build rebuilds each existing index once (expected — ADRs and index metadata are preserved). That rebuild drops cross-repo `CROSS_*` edges; re-run `index_repository(mode="cross-repo-intelligence")` for linked projects.
 
 ## Remove
 

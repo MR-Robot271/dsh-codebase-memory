@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { homedir } from 'node:os'
 
 // Resolve the codebase-memory-mcp executable. We rely on the same global
 // install the MCP-client bundle uses (see cordis.patch.yml). One CLI
@@ -26,20 +26,72 @@ function resolveExecutable() {
   return candidates[0]
 }
 
-export function createCliBridge({ executable = resolveExecutable(), timeoutMs = 600_000 } = {}) {
+// `cli --json` prints the raw MCP CallToolResult envelope:
+//   {"content":[{"type":"text","text":"{\"projects\":[...]}"}],"isError":false}
+// Unwrap it into the tool payload so callers read fields directly. A flat
+// payload (older runtimes, test doubles) passes through untouched.
+export function unwrapToolResult(envelope) {
+  if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) return envelope
+  if (!Array.isArray(envelope.content)) return envelope
+  const text = envelopeText(envelope)
+  if (text === '') return envelope
+  try {
+    return JSON.parse(text)
+  } catch {
+    return envelope
+  }
+}
+
+function isTextBlock(block) {
+  return Boolean(block) && typeof block === 'object' && block.type === 'text' && typeof block.text === 'string'
+}
+
+function envelopeText(value) {
+  if (!value || typeof value !== 'object' || !Array.isArray(value.content)) return ''
+  return value.content
+    .filter(isTextBlock)
+    .map((block) => block.text)
+    .join('')
+    .trim()
+}
+
+function parseJson(text) {
+  const trimmed = text.trim()
+  if (trimmed === '') return undefined
+  try {
+    return JSON.parse(trimmed)
+  } catch {
+    return undefined
+  }
+}
+
+let argFileSequence = 0
+
+// `spawnImpl` exists so the argument construction and result parsing can be
+// exercised without a real runtime binary (Windows cannot spawn an
+// extensionless shebang script, and the real CLI needs a native install).
+export function createCliBridge({ executable = resolveExecutable(), timeoutMs = 600_000, spawnImpl = spawn } = {}) {
   return {
     executable,
 
-    // Run `codebase-memory-mcp cli --json <tool_name> '<json_args>'` and return
-    // parsed JSON on success. Throws with a wrapped error on failure so
-    // callers can surface the message in watcher state.
+    // Run `codebase-memory-mcp cli --json <tool_name> --args-file <path>` and
+    // return the unwrapped tool payload on success. Throws with a wrapped
+    // error so callers can surface the message in watcher state.
     // NOTE: codebase-memory-mcp >= 0.11.0 made JSON output an explicit opt-in
     // (the default response is the lean human-readable form); --json is
     // required for the raw MCP result envelope this bridge parses.
+    // NOTE: >= 0.12.0 deprecates passing the JSON arguments as a bare
+    // positional argument, so the arguments travel through --args-file, which
+    // also sidesteps command-line length and quoting limits.
     async callTool(toolName, args = {}) {
-      const jsonArgs = JSON.stringify(args)
+      const argsPath = join(tmpdir(), `dsh-codebase-memory-args-${process.pid}-${++argFileSequence}.json`)
+      writeFileSync(argsPath, JSON.stringify(args), 'utf8')
+      const cleanup = () => {
+        try { rmSync(argsPath, { force: true }) } catch { /* ignore */ }
+      }
+
       return new Promise((resolve, reject) => {
-        const child = spawn(executable, ['cli', '--json', toolName, jsonArgs], {
+        const child = spawnImpl(executable, ['cli', '--json', toolName, '--args-file', argsPath], {
           stdio: ['ignore', 'pipe', 'pipe'],
           windowsHide: true,
         })
@@ -51,6 +103,7 @@ export function createCliBridge({ executable = resolveExecutable(), timeoutMs = 
           if (settled) return
           settled = true
           try { child.kill() } catch { /* ignore */ }
+          cleanup()
           fn(value)
         }
 
@@ -68,29 +121,36 @@ export function createCliBridge({ executable = resolveExecutable(), timeoutMs = 
 
         child.on('close', (code) => {
           clearTimeout(timer)
+          const parsed = parseJson(stdout)
           if (code !== 0) {
-            const message = stderr.trim() || `exit code ${code}`
-            finish(reject, new Error(`codebase-memory-mcp cli ${toolName} failed: ${message}`))
+            // The MCP envelope still explains the failure on stdout when the
+            // tool reported isError; stderr otherwise.
+            const detail = envelopeText(parsed) || stderr.trim() || `exit code ${code}`
+            finish(reject, new Error(`codebase-memory-mcp cli ${toolName} failed: ${detail}`))
             return
           }
           // The CLI prints a single JSON object on success.
-          const trimmed = stdout.trim()
-          if (trimmed === '') {
-            finish(resolve, null)
+          if (parsed === undefined) {
+            if (stdout.trim() === '') {
+              finish(resolve, null)
+              return
+            }
+            finish(reject, new Error(`codebase-memory-mcp cli ${toolName} returned non-JSON: ${stdout.trim().slice(0, 200)}`))
             return
           }
-          try {
-            finish(resolve, JSON.parse(trimmed))
-          } catch (err) {
-            finish(reject, new Error(`codebase-memory-mcp cli ${toolName} returned non-JSON: ${trimmed.slice(0, 200)}`))
+          if (parsed && parsed.isError === true) {
+            finish(reject, new Error(`codebase-memory-mcp cli ${toolName} failed: ${envelopeText(parsed) || 'tool reported isError'}`))
+            return
           }
+          finish(resolve, unwrapToolResult(parsed))
         })
       })
     },
 
     async listProjects() {
-      const result = await this.callTool('list_projects', {})
-      return result && Array.isArray(result.projects) ? result.projects : []
+      const payload = await this.callTool('list_projects', {})
+      if (Array.isArray(payload)) return payload
+      return payload && Array.isArray(payload.projects) ? payload.projects : []
     },
 
     async indexRepository(repoPath, mode = 'moderate') {

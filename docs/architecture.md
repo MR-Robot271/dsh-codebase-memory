@@ -14,7 +14,7 @@ One package registers two Cordis bundles through `cordis.patch.yml`:
 
 ## Watcher design
 
-- Each watcher debounces file events (`debounceMs`, default 5000) and then invokes the global CLI (`codebase-memory-mcp cli index_repository`) with the repository path.
+- Each watcher debounces file events (`debounceMs`, default 5000) and then invokes the global CLI (`codebase-memory-mcp cli --json index_repository --args-file <path>`) with the repository path.
 - The watcher deliberately does not share or own the MCP client connection; rebuilding through a short-lived CLI process keeps bridge failures isolated from indexing.
 - Defaults (`mode: moderate`, ignore list, watched extensions) live in `cordis.patch.yml`; the full table is in the README.
 - Watcher records persist in `~/.dsh/dsh-codebase-memory/watcher.json`. Disposal closes handles but keeps intent; DSH Web start re-creates every watcher the user did not explicitly stop.

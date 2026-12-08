@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 - 2026-12-08
+
+### Changed
+
+- Upgrade the bridged upstream runtime from `codebase-memory-mcp@0.11.0` to `@0.12.1` (index format 2, documentation layer, Helm and infrastructure-as-code graphs, CBM Lens graph UI, faster indexing). `0.12.1` rather than `0.12.0` because `0.12.0` shipped broken npm/pnpm/pip/Go installs upstream.
+- CLI bridge passes tool arguments in `--args-file <path>` instead of the inline JSON positional argument, which v0.12.0 deprecated and now warns about on stderr for every rebuild. `--json` remains required: it is still the only way to get machine-readable output.
+- CLI bridge unwraps the raw MCP result envelope (`content[]…text`) before reading the tool payload. `list_projects` auto-attach and the `index_repository` result summary previously looked for `projects` / `status` on the envelope itself and silently saw nothing; a flat payload from an older runtime still parses.
+- A tool error (`isError` in the envelope) now surfaces the tool's own message instead of a bare exit code.
+
+### Notes
+
+- The first `index_repository` after upgrading rebuilds each existing index once: v0.12.0 changed macro, enumerator and field identities and moved the index format from 1 to 2. ADRs carry over.
+- That rebuild drops cross-repo `CROSS_*` edges; re-run `index_repository(mode="cross-repo-intelligence")` for linked projects.
+- `index_repository` now executes daemon-side (v0.12.0 moved indexing into the upstream daemon), so the first CLI rebuild after a reboot pays a one-time cold-start cost.
+
 ## 0.3.0 - 2026-09-23
 
 ### Changed

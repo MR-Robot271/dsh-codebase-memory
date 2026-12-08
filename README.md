@@ -6,10 +6,10 @@
 
 ## 运行时
 
-- `codebase-memory-mcp@0.11.0`
-- Windows AMD64 发布件 SHA-256：`6eb6beaf261b19e419766e78baf93cbc3cf1c6338cff8fb7c0234859f96d1685`
+- `codebase-memory-mcp@0.12.1`
+- Windows AMD64 发布件（`codebase-memory-mcp-windows-amd64.zip`）SHA-256：`4e4e0f16b45233af5c757a1fcbe3c3b16e9056375b1fbe2ce020b6de75dedcc0`
 - MCP 命名空间：`mcp__codebase_memory__*`
-- 图谱 UI：http://127.0.0.1:9749
+- 图谱 UI：http://127.0.0.1:9749（自运行时 v0.12.0 起为 CBM Lens Beta，由 `--ui=true` 启动）
 
 ## Bundle 注册
 
@@ -20,7 +20,7 @@
 | `mcp-codebase-memory` | 把上游 MCP 服务器桥接进 DSH，原生暴露全部 `mcp__codebase_memory__*` 工具（search_graph、detect_changes、get_architecture、index_repository 等）。 |
 | `dsh-codebase-memory-watcher` | 同一包内的第二个 bundle：为每个项目启动 chokidar watcher，防抖文件变更后通过 `codebase-memory-mcp` CLI 重新执行 `index_repository`。 |
 
-watcher 不持有 MCP 客户端连接——每次重建都通过 `codebase-memory-mcp cli --json index_repository '{"repo_path":"..."}'` 子进程完成（自运行时 v0.11.0 起 `--json` 为必需），上游索引器在小项目上足够快（`dsh-github` 30 秒内），可以接受。
+watcher 不持有 MCP 客户端连接——每次重建都通过 `codebase-memory-mcp cli --json index_repository --args-file <path>` 子进程完成（`--json` 自运行时 v0.11.0 起必需；工具参数自 v0.12.0 起改由 `--args-file` 传入，内联 JSON 位置参数已被上游标记为弃用）。上游索引器在小项目上足够快（`dsh-github` 30 秒内），可以接受。
 
 ## Watcher 路由（webServer 可用时自动注册）
 
@@ -64,7 +64,7 @@ dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory
 固定版本安装（可复现）：
 
 ```bash
-dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.3.0
+dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.4.0
 ```
 
 本地开发可改用 checkout 链接安装：
@@ -73,7 +73,7 @@ dsh plugin --profile web add github:MR-Robot271/dsh-codebase-memory#0.3.0
 dsh plugin --profile web add link:/path/to/dsh-codebase-memory
 ```
 
-安装后重启 DSH Web 宿主。注意：安装 0.11.0 版后，首次 `index_repository` 会对已有索引做一次全量重建（预期行为——ADR 与索引元数据保留）。
+安装后重启 DSH Web 宿主。注意：0.12.x 把索引格式从 1 升到 2（新增文档层与基础设施图，部分 qualified name 变更），安装后首次 `index_repository` 会对已有索引做一次全量重建（预期行为——ADR 与索引元数据保留）；该次重建会丢弃跨仓库 `CROSS_*` 边，需要的话重跑 `index_repository(mode="cross-repo-intelligence")`。
 
 ## 卸载
 

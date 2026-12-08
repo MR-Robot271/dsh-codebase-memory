@@ -14,8 +14,8 @@
           process.platform === "win32" ? process.execPath : "npx"
         args: !!js >-
           process.platform === "win32"
-            ? [process.execPath.replace(/\\node\.exe$/, "") + "\\node_modules\\npm\\bin\\npx-cli.js", "-y", "codebase-memory-mcp@0.11.0"]
-            : ["-y", "codebase-memory-mcp@0.11.0"]
+            ? [process.execPath.replace(/\\node\.exe$/, "") + "\\node_modules\\npm\\bin\\npx-cli.js", "-y", "codebase-memory-mcp@0.12.1"]
+            : ["-y", "codebase-memory-mcp@0.12.1"]
         cwd: !!js >-
           (process.env.TEMP || process.env.TMPDIR || "/tmp") + "/dsh-codebase-memory-session"
         toolCallTimeoutMs: 600000
